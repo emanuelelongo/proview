@@ -81,7 +81,9 @@ func TestInactiveMarkdownImagesAreTrimmedAndRestored(t *testing.T) {
 	oldRenderer.Layout(oldViewport.Size())
 
 	g.selectDocument(first)
-	driver.runNext(t)
+	for g.working {
+		driver.runNext(t)
+	}
 	if g.working || g.activeDocument != first || g.markdownView != firstView || firstView.suspended {
 		t.Fatal("trimmed Markdown document did not reactivate")
 	}

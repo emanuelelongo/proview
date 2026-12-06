@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"time"
 
 	"emanuelelongo/proview/internal/textselect"
 	"emanuelelongo/proview/pkg/document"
@@ -151,9 +152,40 @@ func (l *signatureLayer) refreshTextHighlight() {
 	l.Refresh()
 }
 func (l *signatureLayer) DoubleTapped(e *fyne.PointEvent) {
-	if l.startQRCodeSelection(e.Position, l.editorModifiers()) || l.startSourceSelection(e.Position, l.editorModifiers(), l.selectableLayout(), false, false) {
+	l.textDoubleTapAt = time.Time{}
+	if l.startQRCodeSelection(e.Position, l.editorModifiers()) {
+		l.finishTextSelection()
+	} else if l.startSourceSelection(e.Position, l.editorModifiers(), l.selectableLayout(), false, false) {
+		l.textDoubleTapAt, l.textDoubleTapPos = time.Now(), e.Position
 		l.finishTextSelection()
 	}
+}
+
+func (l *signatureLayer) selectTextLineOnThirdClick(e *desktop.MouseEvent) bool {
+	at := l.textDoubleTapAt
+	l.textDoubleTapAt = time.Time{}
+	g := l.editor
+	if at.IsZero() || !g.validTextSelection() || g.textSelection.layer != l || g.textSelection.qrCode ||
+		time.Since(at) > g.app.Driver().DoubleTapDelay() ||
+		math.Abs(float64(e.Position.X-l.textDoubleTapPos.X)) > 6 ||
+		math.Abs(float64(e.Position.Y-l.textDoubleTapPos.Y)) > 6 ||
+		!l.startSourceSelection(e.Position, e.Modifier, l.selectableLayout(), false, false) {
+		return false
+	}
+	s := g.textSelection
+	word := s.layout.Words[s.start]
+	sameLine := func(other textselect.Word) bool {
+		return other.Block == word.Block && other.Line == word.Line
+	}
+	for s.start > 0 && sameLine(s.layout.Words[s.start-1]) {
+		s.start--
+	}
+	for s.end+1 < len(s.layout.Words) && sameLine(s.layout.Words[s.end+1]) {
+		s.end++
+	}
+	l.refreshTextHighlight()
+	l.finishTextSelection()
+	return true
 }
 func (l *signatureLayer) editorModifiers() fyne.KeyModifier {
 	if l.editor == nil {

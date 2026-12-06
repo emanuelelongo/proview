@@ -47,6 +47,8 @@ type signatureLayer struct {
 	searchHighlight  *canvas.Raster
 	textGesture      bool
 	textMouse        fyne.Position
+	textDoubleTapAt  time.Time
+	textDoubleTapPos fyne.Position
 }
 
 func newSignatureLayer(

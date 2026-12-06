@@ -283,3 +283,37 @@ func TestOCRCharacterSelectionClipboardAndDoubleClick(t *testing.T) {
 		t.Fatalf("double click copied %q", got)
 	}
 }
+
+func TestTripleClickSelectsTextLine(t *testing.T) {
+	check := func(t *testing.T, g *Gui, l *signatureLayer, pos fyne.Position, want string) {
+		t.Helper()
+		for range 2 {
+			l.MouseDown(mouseAt(pos.X, pos.Y))
+			l.MouseUp(mouseAt(pos.X, pos.Y))
+		}
+		event := &fyne.PointEvent{Position: pos}
+		l.DoubleTapped(event)
+		l.MouseDown(mouseAt(pos.X, pos.Y))
+		l.MouseUp(mouseAt(pos.X, pos.Y))
+		l.Tapped(event)
+		g.copyArea()
+		if got := g.window.Clipboard().Content(); got != want {
+			t.Fatalf("triple click copied %q, want %q", got, want)
+		}
+	}
+	t.Run("OCR", func(t *testing.T) {
+		g, l := annotationTestGui(t)
+		installTestText(g)
+		check(t, g, l, fyne.NewPos(350, 225), "Caffè pronto")
+	})
+	t.Run("PDF", func(t *testing.T) {
+		g, l := redactTestGui(t)
+		installTestText(g)
+		layout, err := g.document.SelectableText(context.Background(), 0, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g.ocr.cache[g.document.TextSelectionKey(0)] = &ocrEntry{layout: layout}
+		check(t, g, l, wordPosition(t, l, "SECRET"), "PUBLIC SECRET KEEP")
+	})
+}

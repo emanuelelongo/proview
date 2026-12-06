@@ -119,7 +119,7 @@ func (l *signatureLayer) finishArea() {
 }
 func (l *signatureLayer) MouseDown(e *desktop.MouseEvent) {
 	if e.Button == desktop.MouseButtonPrimary {
-		if !l.startQRCodeSelection(e.Position, e.Modifier) && !l.startTextSelection(e.Position, e.Modifier) {
+		if !l.startQRCodeSelection(e.Position, e.Modifier) && !l.selectTextLineOnThirdClick(e) && !l.startTextSelection(e.Position, e.Modifier) {
 			l.startArea(e.Position)
 		}
 	}
