@@ -1,4 +1,4 @@
-//go:build cgo && !nocgo && !extlib
+//go:build cgo && !nocgo && extlib && static
 
 package pdfengine
 

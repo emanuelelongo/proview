@@ -12,8 +12,8 @@ license text is in [LICENSE](../LICENSE); the project grant and copyright notice
 are in [NOTICE](../NOTICE). Third-party code and assets retain their own terms.
 The application license does not license users' documents or signatures.
 
-MuPDF 1.24.9 is linked into the executable by go-fitz and the native PDF bridge.
-Its [version-specific license declaration](https://github.com/ArtifexSoftware/mupdf/blob/1.24.9/README)
+MuPDF 1.28.7 is linked into the executable by go-fitz and the native PDF bridge.
+Its [version-specific license declaration](https://github.com/ArtifexSoftware/mupdf/blob/1.28.7/README)
 explicitly permits AGPL v3 or any later version. Its full license text is also
 retained in `internal/pdfengine/COPYING`. This is the principal reason for
 choosing AGPL for Proview's combined application.
@@ -47,7 +47,7 @@ must still be retained when distributing binaries. Noteworthy exceptions:
 - Latin Modern font data uses the GUST Font License, based on LPPL 1.3c-or-later;
   its Go resource wrappers use BSD. Keep font data unmodified and retain both
   sets of notices. Go Sans/Mono use BSD notices.
-- MuPDF's prebuilt `libmupdfthird` libraries include native dependencies outside
+- MuPDF's static `libmupdf-third` archive includes native dependencies outside
   the Go module inventory. Their actual compiled components, notices and
   corresponding sources still need an explicit inventory.
 
@@ -132,7 +132,7 @@ reviewed source in the Go module cache and upstream repositories.
 | `github.com/fsnotify/fsnotify` | `v1.9.0` | BSD (see exact upstream text) |
 | `github.com/fyne-io/image` | `v0.1.1` | BSD (see exact upstream text) |
 | `github.com/fyne-io/oksvg` | `v0.2.0` | BSD (see exact upstream text) |
-| `github.com/gen2brain/go-fitz` | `v1.24.15` | AGPL-3.0 (MuPDF: or-later) |
+| `github.com/gen2brain/go-fitz` | `v1.28.3` | AGPL-3.0 (MuPDF: or-later) |
 | `github.com/go-fonts/latin-modern` | `v0.3.3` | BSD for Go resources; GUST/LPPL for fonts |
 | `github.com/go-gl/gl` | `v0.0.0-20231021071112-07e5d0ea2e71` | MIT |
 | `github.com/go-gl/glfw/v3.3/glfw` | `v0.0.0-20250301202403-da16c1255728` | BSD (see exact upstream text) |

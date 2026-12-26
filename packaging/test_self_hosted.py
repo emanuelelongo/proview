@@ -36,7 +36,7 @@ class SelfHostedTests(TestCase):
                 container = run.call_args_list[1].args[0]
                 self.assertIn("linux/" + arch, container)
                 script = container[-4]
-                self.assertIn('go test ./internal/pdfengine;', script)
+                self.assertIn('python3 packaging/mupdf_runtime.py test ./internal/pdfengine;', script)
                 self.assertIn('task --taskfile "$1" package:linux ARCH="$2"', script)
                 self.assertEqual((root / f"dist/Proview-v1.123456789-linux-{arch}.AppImage").read_bytes(), b"AppImage")
 
@@ -72,7 +72,7 @@ class SelfHostedTests(TestCase):
             script = run.call_args_list[1].args[0][-4]
             tools = root / "tools"
             tools.mkdir()
-            (tools / "go").write_text("#!/bin/sh\nexit 0\n")
+            (tools / "python3").write_text("#!/bin/sh\nexit 0\n")
             (tools / "task").write_text(
                 '#!/bin/sh\nprintf "%s\\n" "$@" > "$PROVIEW_TEST_TASK_ARGS"\n'
                 'exit "$PROVIEW_TEST_TASK_EXIT"\n'

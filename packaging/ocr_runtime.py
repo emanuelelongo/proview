@@ -13,6 +13,7 @@ import shlex
 import shutil
 import subprocess
 import tarfile
+import tempfile
 import urllib.request
 import zipfile
 
@@ -43,9 +44,10 @@ def download(url, destination, digest):
     if hashlib.sha256(data).hexdigest() != digest:
         raise RuntimeError("Source checksum mismatch: " + destination.name)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(".download")
-    temporary.write_bytes(data)
-    temporary.replace(destination)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as directory:
+        temporary = Path(directory) / destination.name
+        temporary.write_bytes(data)
+        temporary.replace(destination)
 
 
 def sources():

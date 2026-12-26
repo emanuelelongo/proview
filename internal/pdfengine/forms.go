@@ -1,4 +1,4 @@
-//go:build cgo && !nocgo && !extlib
+//go:build cgo && !nocgo && extlib && static
 
 package pdfengine
 
@@ -134,8 +134,7 @@ func FillFormValues(data []byte, values map[int][]string) ([]byte, error) {
 	return C.GoBytes(unsafe.Pointer(result.bytes), C.int(result.length)), nil
 }
 
-// RenderFormPage includes widget appearances, which go-fitz's content-only
-// renderer omits. The document remains interactive; this is only a preview.
+// RenderFormPage renders widget appearances for preview. The document remains interactive.
 func RenderFormPage(data []byte, page int, dpi float64) (image.Image, error) {
 	if len(data) == 0 || page < 0 || page > math.MaxInt32 || math.IsNaN(dpi) || dpi <= 0 || dpi > 600 {
 		return nil, errors.New("pdfengine: invalid form preview")

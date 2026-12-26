@@ -2,7 +2,7 @@
 
 `RedactAndSanitize` removes selected content and rewrites a fresh PDF.
 `TrialRedact` remains an unsafe comparison helper; application exports must
-never use it. CGO and go-fitz's bundled native archives are required.
+never use it. The bridge and go-fitz share the same statically linked MuPDF build.
 
 Other native engine features have dedicated status/verification guides:
 [editable PDF forms](../../docs/pdf-forms.md) and
@@ -14,8 +14,8 @@ only; current rewrite/export paths do not preserve digital signatures.
 
 ```sh
 task redact:probe
-# Equivalent (also included in go test ./...):
-go test -count=1 -v ./internal/pdfengine
+# Equivalent (also included in task test):
+python3 packaging/mupdf_runtime.py test -count=1 -v ./internal/pdfengine
 ```
 
 The synthetic corpus checks native text, partial ActualText spans, Form XObjects,
@@ -92,15 +92,13 @@ relaxing any rejection or changing native dependencies.
 
 ## Header provenance and ABI
 
-`include/` and `COPYING` are copied from the official MuPDF **1.24.9** source tag:
-https://github.com/ArtifexSoftware/mupdf/tree/1.24.9/include
+`include/mupdf/` and `COPYING` come from the official [MuPDF 1.28.7 source release](https://mupdf.com/releases?product=MuPDF).
+The build verifies Artifex's SHA-256 before building the two static archives.
+Go-fitz v1.28.3 uses its external static-library mode so the renderer and the C
+bridge both link those archives. Keep the headers and source pin synchronized
+when upgrading. MuPDF is AGPL-3.0-or-later or commercially licensed by Artifex.
 
-Archive: https://codeload.github.com/ArtifexSoftware/mupdf/tar.gz/refs/tags/1.24.9
-
-Only `include/mupdf/`, `include/memento.h` and the license were copied. Original
-copyright notices are retained. MuPDF is AGPL-3.0-or-later or commercially
-licensed by Artifex; see `COPYING`.
-
-The Go dependency `go-fitz v1.24.15` bundles MuPDF **1.24.9**. Keep these headers
-synchronized with the actual archive ABI on upgrades. Linking uses the existing
-go-fitz dependency without inspecting its private handles or editing module caches.
+MuPDF 1.28.7 includes the fix for [CVE-2026-3308](https://mupdf.com/releases/cve)
+and the [fix for redacted ActualText](https://mupdf.com/releases/history).
+The inline and Form alternative-text tests inspect sanitized PDF objects for
+the removed value.

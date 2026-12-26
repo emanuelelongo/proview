@@ -365,7 +365,7 @@ full equivalence to official Mermaid.
   strikethrough, code highlighting and flowchart/sequence previews in both themes. These do not establish native desktop
   input, accessibility or Linux/Wayland runtime verification.
 
-Run `go test ./internal/markdown ./pkg/gui -run 'Test(Load|LocalImages|Markdown|Mermaid)'`.
+Run `python3 packaging/mupdf_runtime.py test ./internal/markdown ./pkg/gui -run 'Test(Load|LocalImages|Markdown|Mermaid)'`.
 For a manual trial, open `internal/markdown/testdata/reading.md` with the normal
 application. Use its standard build instructions; there are no Markdown build
 flags or extra runtime dependencies. Native Ubuntu 24.04/GNOME verification is

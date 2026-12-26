@@ -89,8 +89,7 @@ and removes fields/actions while sanitizing the document.
 
 - `internal/pdfengine/bridge.h`, `bridge.c`, `forms.go`: independent MuPDF contexts,
   field discovery, defaults/reset-action metadata, scalar/array writes, regenerated
-  appearances and full-page previews including widgets. MuPDF is **1.24.9**, matching
-  the bundled go-fitz archives. Never change those headers independently of the ABI.
+  appearances and full-page previews including widgets. The bridge and go-fitz share the statically linked **MuPDF 1.28.7** archives.
 - `pkg/document/forms.go`: editable values keyed by immutable source and widget ID;
   linked widgets synchronize by field name. `SetFormValues` canonicalizes multiple
   choices in option order. `ResetForm` applies one reversible transaction.
@@ -134,10 +133,10 @@ Important engine details:
 Commands:
 
 ```sh
-go test ./...
-go vet ./...
+task test
+task vet
 # Focused checks while extending forms:
-go test ./internal/pdfengine ./pkg/document ./pkg/gui -run 'Test.*Form|Test.*List|Test.*Multi|TestRadio|TestReset'
+python3 packaging/mupdf_runtime.py test ./internal/pdfengine ./pkg/document ./pkg/gui -run 'Test.*Form|Test.*List|Test.*Multi|TestRadio|TestReset'
 ```
 
 The full test and vet results for the latest changes are recorded below. Tests cover rendered selection pixels, masked appearance streams,

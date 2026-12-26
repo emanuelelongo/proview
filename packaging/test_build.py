@@ -12,6 +12,9 @@ import build
 
 class BuildConfigurationTests(TestCase):
     def setUp(self):
+        mupdf = mock.patch("build.go_environment", return_value={})
+        mupdf.start()
+        self.addCleanup(mupdf.stop)
         git = mock.patch("build.git_metadata", return_value=("a" * 40, "2026-10-07T10:20:30Z"))
         self.git_metadata = git.start()
         self.addCleanup(git.stop)
@@ -150,7 +153,7 @@ class WindowsIconTests(TestCase):
     def test_windows_build_links_resource_and_returns_compiler_failure(self):
         resource = Path("cmd/gui/proview_icon_windows_amd64.syso")
 
-        def compile_go(command):
+        def compile_go(command, *, env):
             self.assertEqual(command[:2], ["go", "build"])
             self.assertEqual(resource.read_bytes(), b"compiled icon")
             return 1
@@ -159,7 +162,9 @@ class WindowsIconTests(TestCase):
             "sys.argv", ["build.py", "--windows-gui", "-o", "proview.exe"]
         ), mock.patch("build.git_metadata", return_value=("Unknown", "Unknown")), mock.patch(
             "build.subprocess.run", side_effect=self.compile
-        ), mock.patch("build.subprocess.call", side_effect=compile_go):
+        ), mock.patch("build.go_environment", return_value={}), mock.patch(
+            "build.subprocess.call", side_effect=compile_go
+        ):
             self.assertEqual(build.main(), 1)
         self.assertFalse(resource.exists())
 

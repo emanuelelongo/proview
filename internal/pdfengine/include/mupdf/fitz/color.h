@@ -1,4 +1,4 @@
-// Copyright (C) 2004-2021 Artifex Software, Inc.
+// Copyright (C) 2004-2025 Artifex Software, Inc.
 //
 // This file is part of MuPDF.
 //
@@ -60,6 +60,14 @@ enum
 	FZ_RI_ABSOLUTE_COLORIMETRIC,
 };
 
+/* We abuse the top bit of the rendering intent to hold details of
+ * whether we are in a softmask or not. This should not be used by
+ * non-internal code. */
+enum
+{
+	FZ_RI_IN_SOFTMASK = 0x80
+};
+
 typedef struct
 {
 	uint8_t ri;	/* rendering intent */
@@ -92,6 +100,13 @@ const char *fz_rendering_intent_name(int ri);
 	(largely) be determined by the number of colors actually used.
 */
 enum { FZ_MAX_COLORS = 32 };
+
+/**
+	The maximum number of images samples allowed in any given image.
+
+	This limit is checked when allocating images.
+*/
+enum { FZ_MAX_SAMPLES = 1 << 30 };
 
 enum fz_colorspace_type
 {
@@ -242,11 +257,17 @@ int fz_colorspace_is_rgb(fz_context *ctx, fz_colorspace *cs);
 int fz_colorspace_is_cmyk(fz_context *ctx, fz_colorspace *cs);
 int fz_colorspace_is_lab(fz_context *ctx, fz_colorspace *cs);
 int fz_colorspace_is_indexed(fz_context *ctx, fz_colorspace *cs);
+int fz_colorspace_is_icc(fz_context *ctx, fz_colorspace *cs);
 int fz_colorspace_is_device_n(fz_context *ctx, fz_colorspace *cs);
 int fz_colorspace_is_device(fz_context *ctx, fz_colorspace *cs);
 int fz_colorspace_is_device_gray(fz_context *ctx, fz_colorspace *cs);
 int fz_colorspace_is_device_cmyk(fz_context *ctx, fz_colorspace *cs);
 int fz_colorspace_is_lab_icc(fz_context *ctx, fz_colorspace *cs);
+
+/**
+	Get checksum of underlying ICC profile.
+*/
+void fz_colorspace_digest(fz_context *ctx, fz_colorspace *cs, unsigned char digest[16]);
 
 /**
 	Check to see that a colorspace is appropriate to be used as
@@ -308,6 +329,27 @@ void fz_clamp_color(fz_context *ctx, fz_colorspace *cs, const float *in, float *
 	respecting the given color_params.
 */
 void fz_convert_color(fz_context *ctx, fz_colorspace *ss, const float *sv, fz_colorspace *ds, float *dv, fz_colorspace *is, fz_color_params params);
+
+/* LAB space handling. */
+
+#define FZ_DEFAULT_LAB_WHITEPOINT { 0.9642f, 1.0f, 0.8249f }
+#define FZ_DEFAULT_LAB_BLACKPOINT { 0, 0, 0 }
+#define FZ_DEFAULT_LAB_RANGE { -100, 100, -100, 100 }
+
+/**
+	Return a reference to an LAB colorspace with the given
+	properties.
+
+	This might be a reference to an existing one, or to a new
+	one.
+
+	@note: Currently whitepoint and blackpoint are ignored.
+	Use the default values above to ensure code will work in
+	the future.
+*/
+fz_colorspace *
+fz_new_lab_colorspace(fz_context *ctx, float range[4], float whitepoint[3], float blackpoint[3]);
+
 
 /* Default (fallback) colorspace handling */
 
@@ -399,6 +441,7 @@ struct fz_colorspace
 	int flags;
 	int n;
 	char *name;
+	float lab_range[4];
 	union {
 #if FZ_ENABLE_ICC
 		struct {

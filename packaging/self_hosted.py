@@ -61,7 +61,7 @@ def package(target, arch, tag, tooling):
         # libstdc++ copy_file fails on VirtioFS mode-0200 destinations. Keep
         # linuxdeploy's staging directory on the container filesystem.
         linux_package = (
-            'go test ./internal/pdfengine; linuxdeploy_override=; '
+            'python3 packaging/mupdf_runtime.py test ./internal/pdfengine; linuxdeploy_override=; '
             'appimage_stage=$(mktemp -d /tmp/proview-appimage.XXXXXX); '
             'trap \'rm -rf "$appimage_stage"\' EXIT; '
             'if [ "$2" = amd64 ]; then '
@@ -89,7 +89,7 @@ def package(target, arch, tag, tooling):
                'mkdir -p build/windows-amd64; export GOOS=windows GOARCH=amd64 CGO_ENABLED=1 '
                'CC="zig cc -target x86_64-windows-gnu -Wl,--subsystem,windows" '
                'CXX="zig c++ -target x86_64-windows-gnu -Wl,--subsystem,windows"; '
-               'go test -c ./internal/pdfengine -o build/windows-amd64/pdfengine.test.exe; '
+               'python3 packaging/mupdf_runtime.py test -c ./internal/pdfengine -o build/windows-amd64/pdfengine.test.exe; '
                'python3 "$1" --bundle-ocr --windows-gui -o build/windows-amd64/proview.exe', "package", build]
     subprocess.run(docker_command(image, "linux/amd64", command, root), check=True)
     with zipfile.ZipFile(output / (name + ".zip"), "w", zipfile.ZIP_DEFLATED) as archive:

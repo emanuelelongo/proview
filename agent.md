@@ -260,8 +260,8 @@ invalidation, viewport residency and repeatable performance checks.
   original sources before flattening pdfcpu's generated overlay layer wrappers.
   **Never use `TrialRedact` in application exports.** Security acceptance checks
   run in ordinary tests, `task redact:probe` and native CI.
-  Bundled `go-fitz v1.24.15` uses native MuPDF **1.24.9**; vendored bridge headers
-  must match the native ABI when dependencies are upgraded.
+  Proview builds **MuPDF 1.28.7** static archives from the pinned Artifex source.
+  Go-fitz and the bridge use those archives and the same vendored headers.
 - Redact (`xxx`) selects words/lines of source text or existing OCR. It draws
   fixed opaque black bands, has no property controls, and records one Undo per
   gesture. Marks follow stable page IDs; delete/reselect instead of move/resize.

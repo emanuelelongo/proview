@@ -33,11 +33,17 @@ Delays below 20 ms use 100 ms. Sources and published frames remain immutable.
 - Linux: GCC and OpenGL/X11 development libraries. The CI installs
   `gcc g++ cmake make libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev` on Ubuntu.
 - Windows: MinGW (including `g++` and `mingw32-make`) and CMake available in PATH.
-- Cross compilation: Docker running; the legacy Linux development cross task also uses `fyne-cross`.
+- Cross compilation: Docker running.
 
 ## Development commands
 
-Run commands from the repository root.
+Run commands from the repository root. Builds and PDF-dependent tests compile
+the checksum-pinned MuPDF 1.28.7 static libraries on the first run for each
+target. Task configures CGO automatically. To pass custom Go arguments, use
+`python3 packaging/mupdf_runtime.py` in place of `go`, for example
+`python3 packaging/mupdf_runtime.py test ./internal/pdfengine -run TestRedaction`.
+On macOS, use `bash packaging/macos_python.sh packaging/mupdf_runtime.py` if
+the default Python lacks safe tar extraction.
 
 | Command | Action |
 | --- | --- |
@@ -191,7 +197,7 @@ Download packages from the repository's **Releases** page:
 - Windows AMD64: ZIP containing the GUI executable.
 - Linux AMD64 and ARM64: AppImage; run `chmod +x <file>.AppImage` before launching.
 - Linux ARM64 packages target Ubuntu 24.04 or compatible systems with glibc 2.39
-  or newer; bundled MuPDF libraries cannot link on Ubuntu 22.04 ARM64.
+  or newer.
 - `SHA256SUMS.txt`: checksums for all five packages.
 
 Build versions are applied only in the runners' working copies. CI creates a
@@ -279,7 +285,7 @@ Desktop running. Docker must support both `linux/arm64` and `linux/amd64`
 containers. Python must be available as `python3` in the runner's PATH. The
 workflow installs Go and Task. macOS ARM64/AMD64 apps
 are built and signed ad hoc on the Mac. Linux AMD64 AppImages use Ubuntu 22.04;
-ARM64 AppImages use Ubuntu 24.04 to satisfy MuPDF's glibc requirement. Windows
+ARM64 AppImages use Ubuntu 24.04 as their build baseline. Windows
 AMD64 uses the existing Fyne cross image and its Windows GNU toolchain.
 All targets use the same build helper for Google Sync credentials and About
 metadata; credentials are passed to containers by environment variable name,
@@ -318,8 +324,8 @@ when launching with a document or switching documents later.
 **Date** (the commit's committer date in UTC). CI binaries show their release tag
 as the version. Local builds made with `task build`, `task run` or
 `packaging/build.py` use `DEV` and embed the current Git commit and its date.
-Without Git, the commit and date are shown as `Unknown`. Direct `go build` or
-`go run` uses `DEV` and reads Go's embedded VCS metadata when available.
+Without Git, the commit and date are shown as `Unknown`. Running `build` or
+`run` through the MuPDF helper uses `DEV` and reads Go's embedded VCS metadata when available.
 
 Run each task on its corresponding OS. Architecture defaults to the host;
 override it with `ARCH=arm64` or `ARCH=amd64` when supported by the C compiler.
@@ -392,25 +398,19 @@ it the default viewer.
 
 ## Cross compilation
 
-The Taskfile pins [fyne-cross](https://github.com/fyne-io/fyne-cross) to **v1.6.3**.
-The legacy Linux development cross task requires it in PATH. Start Docker. The Windows
-cross task builds a local image with Go 1.26 because the upstream image uses an
-older Go compiler:
+Start Docker. The Windows cross task builds a local image with Go 1.26,
+and Linux uses the same Ubuntu base images as the self-hosted release build.
 
 ```sh
-task tools:cross
-export PATH="$(go env GOPATH)/bin:$PATH"
 task build:windows ARCH=amd64
 task cross:linux ARCH=amd64
 ```
 
-Cross tasks default to `amd64`. The Windows task produces the single bundled
-`build/windows-amd64/proview.exe`; it does not require the fyne-cross CLI. The
-legacy Linux development task writes under `fyne-cross/bin` and `fyne-cross/dist`
-and omits bundled OCR; use `package:linux` or the self-hosted release workflow
-for Linux distribution. The first run downloads container images and dependencies.
-`task build:windows:native` builds directly on Windows with MinGW. Test cross-built
-artifacts on their target OS before distributing them.
+Cross tasks default to `amd64`. The Windows executable is written to
+`build/windows-amd64/proview.exe`, and the Linux AppImage is staged in `dist/`.
+Both include MuPDF and OCR. The first run downloads container images and dependencies.
+`task build:windows:native` builds directly on Windows with MinGW. Test
+cross-built artifacts on their target OS before distributing them.
 
 ## Icons and fonts
 
@@ -449,7 +449,7 @@ Unsupported structures fail without replacing the destination.
 | [oauth2](https://pkg.go.dev/golang.org/x/oauth2) v0.36.0 | Google authorization |
 | [clipboard](https://github.com/golang-design/clipboard) v0.9.0 | Native image clipboard (PNG) |
 | [zenity](https://github.com/ncruces/zenity) v0.10.15 | System file selection dialogs |
-| [go-fitz](https://github.com/gen2brain/go-fitz) v1.24.15 | PDF previews and native redaction via MuPDF |
+| [go-fitz](https://github.com/gen2brain/go-fitz) v1.28.3 | PDF previews using the same pinned MuPDF 1.28.7 build as the native bridge |
 | [pdfcpu](https://github.com/pdfcpu/pdfcpu) v0.16.0 | Native PDF page operations and export |
 | [tdewolff/canvas](https://github.com/tdewolff/canvas) | Vector geometry and rendering |
 | [latin-modern](https://github.com/go-fonts/latin-modern) v0.3.3 | Embedded text fonts |
@@ -567,7 +567,7 @@ and project documentation use English.
   temporary hover reveals never appear in clipboard images or magnifiers.
 
 To probe native clipboard initialization without replacing clipboard contents:
-`PROVIEW_CLIPBOARD_PROBE=1 go test ./pkg/gui -run TestNativeImageClipboardBackend`.
+`PROVIEW_CLIPBOARD_PROBE=1 python3 packaging/mupdf_runtime.py test ./pkg/gui -run TestNativeImageClipboardBackend`.
 Actual clipboard interoperability should also be checked on each target desktop.
 
 ## Automatic text selection
@@ -582,7 +582,7 @@ behavior, release checks and developer overrides, and
 [selection behavior](ocr-prototype.md) for interaction and current limits.
 
 `task ocr:probe` evaluates a separately installed Tesseract 5 using the pinned
-models. Direct `go build` and `packaging/build.py` omit OCR assets unless the
+models. Go builds through the MuPDF helper and `packaging/build.py` omit OCR assets unless the
 `proview_ocr_bundle` tag or `--bundle-ocr` option is requested; ordinary Go tests
 require no OCR installation or downloaded assets.
 

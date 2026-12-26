@@ -14,6 +14,8 @@ import shutil
 import subprocess
 import tempfile
 
+from mupdf_runtime import TAGS, go_environment
+
 
 @contextmanager
 def windows_icon_resources():
@@ -111,20 +113,21 @@ def main():
             flags.extend(["-X", f"emanuelelongo/proview/pkg/signatures/cloud.{name}={value}"])
     flags.extend(metadata_flags(parser))
     command = ["go", "build", "-trimpath"]
+    environment = go_environment()
     if options.bundle_ocr:
         from ocr_runtime import build_runtime, target_os
         import platform
         arch = os.environ.get("GOARCH") or ("arm64" if platform.machine().lower() in ("arm64", "aarch64") else "amd64")
         build_runtime(os.environ.get("GOOS") or target_os(), arch)
-        command.extend(["-tags", "proview_ocr_bundle"])
+        command.extend(["-tags", f"{TAGS},proview_ocr_bundle"])
     if flags:
         command.extend(["-ldflags", " ".join(flags)])
     command.extend(["-o", options.o, "./cmd/gui"])
     if options.windows_gui or (os.environ.get("GOOS") or ("windows" if os.name == "nt" else "")) == "windows":
         with windows_icon_resources():
-            result = subprocess.call(command)
+            result = subprocess.call(command, env=environment)
     else:
-        result = subprocess.call(command)
+        result = subprocess.call(command, env=environment)
     if result == 0 and options.bundle_ocr and (os.environ.get("GOOS") or target_os()) == target_os():
         host_arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "amd64"
         if arch == host_arch:

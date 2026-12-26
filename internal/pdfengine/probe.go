@@ -1,4 +1,4 @@
-//go:build cgo && !nocgo && !extlib
+//go:build cgo && !nocgo && extlib && static
 
 // Package pdfengine provides native text selection and sanitized PDF redaction.
 // TrialRedact is an unsafe comparison helper; application exports must use
@@ -22,7 +22,7 @@ import (
 	"math"
 	"unsafe"
 
-	// Supply the platform-specific archives through the existing dependency.
+	// Link the same pinned static MuPDF archives used by the preview renderer.
 	_ "github.com/gen2brain/go-fitz"
 )
 

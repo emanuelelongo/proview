@@ -48,9 +48,9 @@ For a local native build, provide those environment variables and run
 `build/`. Native platform build/package tasks use the same helper. Without the complete
 client configuration the app builds normally and Google Drive remains selectable with
 its connection button enabled. Attempting to connect reports the missing OAuth
-configuration. For development, `task run` and `go run ./cmd/gui` also read these environment
+configuration. For development, `task run` and `python3 packaging/mupdf_runtime.py run ./cmd/gui` also read these environment
 variables when no client configuration is embedded. `task run` loads `.env`;
-invoking `go run ./cmd/gui` directly requires exporting the variables in your shell. Docker cross-builds need
+invoking Go through the MuPDF helper requires exporting the variables in your shell. Docker cross-builds need
 the equivalent `-X` linker flags to embed configuration in their binaries.
 
 Google Drive is available in every build. Published packages require the OAuth

@@ -1,4 +1,4 @@
-//go:build cgo && !nocgo && !extlib
+//go:build cgo && !nocgo && extlib && static
 
 package pdfengine
 
@@ -6,12 +6,12 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"golang.org/x/image/font/gofont/goregular"
 	"strings"
 	"testing"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
+	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Security acceptance checks run in the ordinary suite and on native CI jobs.
@@ -33,6 +33,10 @@ func TestRedactionGateInlineAlternativeText(t *testing.T) {
 	}
 	if strings.Contains(decodedObjects(t, output), "ALTERNATIVE_SECRET") {
 		t.Fatal("BLOCKER: redacted output retains inline /ActualText containing sensitive data")
+	}
+	if text := extractedText(t, output); strings.Contains(text, "SECRET") ||
+		!strings.Contains(text, "PUBLIC") || !strings.Contains(text, "KEEP") {
+		t.Fatalf("unexpected text after partial redaction: %q", text)
 	}
 }
 

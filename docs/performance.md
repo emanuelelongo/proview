@@ -61,11 +61,11 @@ implemented changes.
 ## Verification and measurements
 
 ```sh
-go test ./...
-go vet ./...
-go test -race ./pkg/document -run 'TestSource|TestBasePage|TestEvictedPDF|TestPreviewRendererConcurrent'
-go test -race ./pkg/gui -run 'TestBasePreviews|TestCanceledPDFLoads|TestPDFDetailSurvives|TestPDFResidency|TestSearchIndex|TestSearchTextCache'
-go test ./pkg/gui -run '^$' -bench BenchmarkLongPDF -benchtime=50x
+task test
+task vet
+python3 packaging/mupdf_runtime.py test -race ./pkg/document -run 'TestSource|TestBasePage|TestEvictedPDF|TestPreviewRendererConcurrent'
+python3 packaging/mupdf_runtime.py test -race ./pkg/gui -run 'TestBasePreviews|TestCanceledPDFLoads|TestPDFDetailSurvives|TestPDFResidency|TestSearchIndex|TestSearchTextCache'
+python3 packaging/mupdf_runtime.py test ./pkg/gui -run '^$' -bench BenchmarkLongPDF -benchtime=50x
 ```
 
 Synthetic Linux/AMD64 measurements on an Intel i7-13700H (2026-10-19):
@@ -153,8 +153,8 @@ Regressions cover selection replacement, culled code navigation/copy, highlights
 UTF-8 hit testing after resize and allocation-free unchanged selected layouts.
 
 ```sh
-go test ./pkg/gui -run 'TestMarkdown.*Selection|TestMarkdownTable' -count=1
-go test -o /tmp/proview-md-selection.test ./pkg/gui -run '^$' \
+python3 packaging/mupdf_runtime.py test ./pkg/gui -run 'TestMarkdown.*Selection|TestMarkdownTable' -count=1
+python3 packaging/mupdf_runtime.py test -o /tmp/proview-md-selection.test ./pkg/gui -run '^$' \
   -bench '^BenchmarkMarkdownSelection$' -benchmem -benchtime=2s \
   -cpuprofile /tmp/proview-md-selection.cpu \
   -memprofile /tmp/proview-md-selection.heap
@@ -187,7 +187,7 @@ Fixture generation is outside the timed region. These are isolated warm-file
 loading measurements, not process RSS, peak memory or desktop frame timings.
 
 ```sh
-go test ./internal/markdown -run '^$' -bench BenchmarkLoadMarkdownImage -benchmem -count=2
+python3 packaging/mupdf_runtime.py test ./internal/markdown -run '^$' -bench BenchmarkLoadMarkdownImage -benchmem -count=2
 ```
 
 ## PDF glyphs, workspace ownership and raster transforms (2026-10-28)
@@ -222,7 +222,7 @@ format and system load; these are not end-to-end opening or scrolling timings.
 
 ```sh
 go test ./pkg/images -run '^$' -bench BenchmarkTransformLargeImage -benchmem -benchtime=3x
-go test -race ./pkg/document -run 'TestSourceTextCache|TestTextGeometry|TestPreviewRendererConcurrent'
+python3 packaging/mupdf_runtime.py test -race ./pkg/document -run 'TestSourceTextCache|TestTextGeometry|TestPreviewRendererConcurrent'
 ```
 
 Tests also cover byte/page eviction limits, recent-page retention, regeneration
@@ -460,8 +460,8 @@ Native GPU residency and end-to-end responsiveness still require measurement
 with representative desktop documents and backends.
 
 ```sh
-go test ./...
-go vet ./...
-go test -race ./pkg/document -run 'TestSource|TestBasePage|TestEvictedPDF|TestPreviewRendererConcurrent|TestSourceTextCache|TestTextGeometry'
-go test -race ./pkg/gui -run 'TestBasePreviews|TestCanceledPDFLoads|TestPDFDetailSurvives|TestPDFResidency|TestSearchIndex|TestSearchTextCache|TestOCR|TestQR|TestTextSelection|TestLens|TestThumbnail'
+task test
+task vet
+python3 packaging/mupdf_runtime.py test -race ./pkg/document -run 'TestSource|TestBasePage|TestEvictedPDF|TestPreviewRendererConcurrent|TestSourceTextCache|TestTextGeometry'
+python3 packaging/mupdf_runtime.py test -race ./pkg/gui -run 'TestBasePreviews|TestCanceledPDFLoads|TestPDFDetailSurvives|TestPDFResidency|TestSearchIndex|TestSearchTextCache|TestOCR|TestQR|TestTextSelection|TestLens|TestThumbnail'
 ```

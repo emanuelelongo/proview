@@ -1,4 +1,4 @@
-// Copyright (C) 2004-2021 Artifex Software, Inc.
+// Copyright (C) 2004-2026 Artifex Software, Inc.
 //
 // This file is part of MuPDF.
 //
@@ -33,6 +33,12 @@ int pdf_count_pages(fz_context *ctx, pdf_document *doc);
 int pdf_count_pages_imp(fz_context *ctx, fz_document *doc, int chapter);
 pdf_obj *pdf_lookup_page_obj(fz_context *ctx, pdf_document *doc, int needle);
 pdf_obj *pdf_lookup_page_loc(fz_context *ctx, pdf_document *doc, int needle, pdf_obj **parentp, int *indexp);
+
+/*
+	Enable or disable the page tree cache that is used to speed up page object lookups.
+	The page tree cache is used unless explicitly disabled with this function.
+*/
+void pdf_set_page_tree_cache(fz_context *ctx, pdf_document *doc, int enabled);
 
 /*
 	Cache the page tree for fast forward/reverse page lookups.
@@ -164,7 +170,7 @@ fz_separations *pdf_page_separations(fz_context *ctx, pdf_page *page);
 
 pdf_ocg_descriptor *pdf_read_ocg(fz_context *ctx, pdf_document *doc);
 void pdf_drop_ocg(fz_context *ctx, pdf_document *doc);
-int pdf_is_ocg_hidden(fz_context *ctx, pdf_document *doc, pdf_obj *rdb, const char *usage, pdf_obj *ocg);
+int pdf_is_ocg_hidden(fz_context *ctx, pdf_document *doc, pdf_resource_stack *rdb, const char *usage, pdf_obj *ocg);
 
 fz_link *pdf_load_links(fz_context *ctx, pdf_page *page);
 
@@ -273,7 +279,14 @@ enum {
 	/* Do not remove any text at all as part of this redaction
 	 * operation. Using this option is INSECURE! Use at your own
 	 * risk. */
-	PDF_REDACT_TEXT_NONE
+	PDF_REDACT_TEXT_NONE,
+	/* Remove any invisible text that overlaps with the redaction
+	 * region however slightly. This is intended to allow the
+	 * removal of invisible text layers added by OCR passes.
+	 * This will remove text that is made invisible by rendering
+	 * mode, but will NOT remove other cases (like white-on-white
+	 * text, etc). */
+	PDF_REDACT_TEXT_REMOVE_INVISIBLE,
 };
 
 typedef struct
@@ -289,6 +302,10 @@ int pdf_redact_page(fz_context *ctx, pdf_document *doc, pdf_page *page, pdf_reda
 fz_transition *pdf_page_presentation(fz_context *ctx, pdf_page *page, fz_transition *transition, float *duration);
 
 fz_default_colorspaces *pdf_load_default_colorspaces(fz_context *ctx, pdf_document *doc, pdf_page *page);
+
+void pdf_clip_page(fz_context *ctx, pdf_page *page, fz_rect clip);
+
+void pdf_vectorize_page(fz_context *ctx, pdf_page *page);
 
 /*
 	Update default colorspaces for an xobject.
@@ -312,5 +329,14 @@ struct pdf_page
 	pdf_annot *annots, **annot_tailp;
 	pdf_annot *widgets, **widget_tailp;
 };
+
+/* Keep pdf_page, pdf_annot, and pdf_link structs in sync with underlying pdf objects. */
+void pdf_sync_open_pages(fz_context *ctx, pdf_document *doc);
+void pdf_sync_page(fz_context *ctx, pdf_page *page);
+void pdf_sync_links(fz_context *ctx, pdf_page *page);
+void pdf_sync_annots(fz_context *ctx, pdf_page *page);
+void pdf_nuke_page(fz_context *ctx, pdf_page *page);
+void pdf_nuke_links(fz_context *ctx, pdf_page *page);
+void pdf_nuke_annots(fz_context *ctx, pdf_page *page);
 
 #endif

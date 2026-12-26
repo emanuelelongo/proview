@@ -1,4 +1,4 @@
-//go:build cgo && !nocgo && !extlib
+//go:build cgo && !nocgo && extlib && static
 
 /* Native text editing prototype. MuPDF exceptions never cross Go frames. */
 #include "textedit.h"
@@ -165,7 +165,7 @@ static void pv_text_gs(fz_context *ctx,pdf_processor *proc,const char *name,pdf_
 static void pv_spacing_Do_form(fz_context *ctx,pdf_processor *proc,const char *name,pdf_obj *form)
 {
     pv_text_filter_state *state=pv_spacing_state(ctx,proc);
-    /* MuPDF 1.24.9 filters each Form with a fresh text state. Do not pretend
+    /* MuPDF filters each Form with a fresh text state. Do not pretend
      * inherited spacing has been preserved across that boundary. Local Form
      * spacing is supported, and the parent's state remains unchanged. */
     if (state->spacing.character!=0 || state->spacing.word!=0)
@@ -183,12 +183,12 @@ static void pv_spacing_Do_form(fz_context *ctx,pdf_processor *proc,const char *n
 }
 
 static int pv_text_remove(fz_context *ctx, void *opaque, int *ucs, int len,
-    fz_matrix trm, fz_matrix ctm, fz_rect bbox)
+    fz_matrix trm, fz_matrix ctm, fz_rect bbox, int tr, float ca, float CA)
 {
     pv_text_filter_state *state = opaque;
     pv_text_target *target = state->target;
     fz_point origin = fz_transform_point((fz_point){trm.e, trm.f}, fz_concat(ctm, target->page_ctm));
-    (void)bbox;
+    (void)bbox; (void)tr; (void)ca; (void)CA;
     for (int i = 0; i < target->count; ++i) {
         fz_stext_char *ch = target->chars[i];
         if (fabsf(origin.x - ch->origin.x) > 0.02f || fabsf(origin.y - ch->origin.y) > 0.02f)
@@ -225,8 +225,8 @@ static int pv_text_remove(fz_context *ctx, void *opaque, int *ucs, int len,
         target->character_spacing=character;target->word_spacing=word;target->have_spacing=1;
         /* Preflight guarantees no live path at BT. If no previous glyph was
          * retained, flush the pending CTM before MuPDF can elide this whole BT.
-         * n is emitted before the still-pending BT, with an empty path. */
-        if (!state->kept) { state->processor->op_n(ctx,state->processor); state->kept = 1; }
+         * Filling the empty path flushes the CTM without painting. */
+        if (!state->kept) { state->processor->op_f(ctx,state->processor); state->kept = 1; }
         target->pending = 1;
         return target->duplicate ? 0 : 1;
     }
@@ -554,7 +554,7 @@ static void pv_text_replacement(fz_context *ctx,pdf_document *doc,pv_text_target
          * The explicit glyph origins already include the effective spacing. */
         fz_append_string(ctx,content,"q\nBT 0 Tc 0 Tw ET\n");
         device = pdf_new_pdf_device(ctx, doc, fz_invert_matrix(target->page_ctm), resources, content);
-        float rgb[] = {((first->color >> 16) & 255) / 255.f, ((first->color >> 8) & 255) / 255.f, (first->color & 255) / 255.f};
+        float rgb[] = {((first->argb >> 16) & 255) / 255.f, ((first->argb >> 8) & 255) / 255.f, (first->argb & 255) / 255.f};
         fz_matrix pen = fz_scale(first->size, -first->size);
         pen.e = first->origin.x + target->dx; pen.f = first->origin.y + target->dy;
         for (int i = 0; i < target->replacement_count; ++i) {
@@ -783,7 +783,7 @@ static void pv_edit_text(const unsigned char *data, size_t length, int number,
                     selected_line = l;
                     if (ch->bidi & 1 || (ch->c > 0x024f && ch->c != 0x20ac))
                         fz_throw(ctx,FZ_ERROR_ARGUMENT,"Only simple Latin source text is supported for text editing");
-                    if (selected && (ch->font != target.chars[0]->font || ch->size != target.chars[0]->size || ch->color != target.chars[0]->color))
+                    if (selected && (ch->font != target.chars[0]->font || ch->size != target.chars[0]->size || ch->argb != target.chars[0]->argb))
                         fz_throw(ctx, FZ_ERROR_ARGUMENT, "Text editing requires one style");
                     target.chars[selected++] = ch;
                 }

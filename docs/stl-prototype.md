@@ -10,7 +10,7 @@ The original model coordinates are retained; navigation changes only the camera.
 From the repository root:
 
 ```sh
-go run ./cmd/gui internal/model3d/testdata/cube.stl
+python3 packaging/mupdf_runtime.py run ./cmd/gui internal/model3d/testdata/cube.stl
 ```
 
 The app's **File → Open** picker also accepts STL. Existing startup-file handling
@@ -19,7 +19,7 @@ Windows registers Open With support per user when launched. See the
 [platform backlog](../next-to-do.md) for remaining desktop verification.
 
 For the usual build with bundled OCR, run `task run`, then open an STL through
-File → Open. A direct `go run` or the local `build/proview-stl-prototype` binary
+File → Open. A Go run through the MuPDF helper or the local `build/proview-stl-prototype` binary
 uses the ordinary unbundled developer build; STL itself requires no OCR assets.
 
 ## Controls
@@ -94,7 +94,7 @@ back to CPU automatically. The diagnostic log reports the renderer actually used
 Force software rendering for comparison:
 
 ```sh
-PROVIEW_STL_RENDERER=cpu go run ./cmd/gui internal/model3d/testdata/cube.stl
+PROVIEW_STL_RENDERER=cpu python3 packaging/mupdf_runtime.py run ./cmd/gui internal/model3d/testdata/cube.stl
 ```
 
 Each STL viewport owns an accelerated OpenGL 3.2 core CGL context on a dedicated

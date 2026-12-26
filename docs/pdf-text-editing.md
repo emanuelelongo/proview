@@ -62,7 +62,7 @@ No new OCR, paragraph reflow, release or packaging.
 
 `internal/pdfengine/textedit.{go,c,h}` exposes `CorrectionTextLayout` and
 `CorrectText` / `DuplicateText`. These own independent MuPDF contexts and catch all native
-exceptions before returning to Go. They use the existing MuPDF 1.24.9 ABI.
+exceptions before returning to Go. They use MuPDF 1.28.7.
 
 The initial experiment appended replacement text to the page, which changed
 paint order. **This is now fixed:** a character filter removes selected glyphs
@@ -72,7 +72,7 @@ font resource names are isolated inside that Form. Shared page content streams
 are detached; Form XObjects are filtered per instance.
 
 MuPDF can defer a CTM if an entire text object is removed. The filter flushes it
-with an empty-path `n` before the still-pending `BT`. A conservative preflight
+by filling an empty path before the still-pending `BT`. A conservative preflight
 rejects a live graphics path crossing `BT`, or graphics paths inside text, so
 this operation cannot discard source geometry. Per-filter state keeps recursive
 Form instances independent. Tests cover whole transformed text objects and
@@ -105,7 +105,7 @@ pixel-identically at 144 DPI. The original file stayed unchanged. No personal
 input PDF was copied into the repository.
 
 Mixed effective spacing within one selected range and nonzero spacing inherited
-across a source Form invocation remain rejected. MuPDF 1.24.9's Form filtering
+across a source Form invocation remain rejected. MuPDF's Form filtering
 starts a fresh text state, so inherited spacing needs separate fidelity work.
 Spacing set inside Forms is supported and remains isolated per instance.
 
@@ -273,11 +273,11 @@ and independent Undo steps. Apply/Move overlap rejections leave history intact. 
 that different font sizes share a baseline while their bounding boxes differ.
 
 ```sh
-go test ./...
-go vet ./...
+task test
+task vet
 # Optional ignored before/after PDFs and MuPDF PNGs:
 PROVIEW_TEXT_EDIT_OUTPUT="$PWD/build/text-editing-prototype" \
-  go test ./internal/pdfengine -run '^TestTextCorrection' -v -count=1
+  python3 packaging/mupdf_runtime.py test ./internal/pdfengine -run '^TestTextCorrection' -v -count=1
 ```
 
 Poppler `pdftotext` and `pdftoppm` provide independent extraction/render checks.

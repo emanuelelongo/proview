@@ -4,6 +4,7 @@ dotenv: ['.env']
 
 vars:
   FYNE_CROSS_VERSION: v1.6.3
+  MUPDF_GO: '{{if eq OS "darwin"}}bash packaging/macos_python.sh{{else}}python3{{end}} packaging/mupdf_runtime.py'
   LINUXDEPLOY_VERSION: 1-alpha-20251107-1
   LINUXDEPLOY_X86_64_SHA256: c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
   LINUXDEPLOY_AARCH64_SHA256: 620095110d693282b8ebeb244a95b5e911cf8f65f76c88b4b47d16ae6346fcff
@@ -43,7 +44,7 @@ tasks:
   demo:check:
     desc: Test synthetic fixtures and recording recipes without controlling the desktop
     cmds:
-      - go test ./demo
+      - '{{.MUPDF_GO}} test ./demo'
       - python3 -m unittest discover -s demo/scripts -p 'test_*.py'
 
   signature:probe:
@@ -62,12 +63,12 @@ tasks:
     env:
       TESSDATA_PREFIX: '{{.ROOT_DIR}}/build/ocr/tessdata'
     cmds:
-      - go run ./cmd/ocrprobe
+      - '{{.MUPDF_GO}} run ./cmd/ocrprobe'
 
   redact:probe:
     desc: Run native PDF redaction security and geometry checks
     cmds:
-      - go test -count=1 -v ./internal/pdfengine
+      - '{{.MUPDF_GO}} test -count=1 -v ./internal/pdfengine'
 
   build:
     desc: Build a binary for the current OS and architecture
@@ -320,16 +321,19 @@ tasks:
       - docker build --pull --platform linux/amd64 -f docker/fyne-cross-windows/Dockerfile -t proview/fyne-cross-windows:go1.26 .
 
   cross:linux:
-    desc: Cross compile and package Linux using Docker (ARCH defaults to amd64)
+    desc: Build a Linux AppImage with bundled OCR inside Docker
     vars:
       ARCH: '{{default "amd64" .ARCH}}'
+      VERSION:
+        sh: sed -n 's/^Version = "\(.*\)"/\1/p' FyneApp.toml
+    env:
+      PROVIEW_VERSION: '{{.VERSION}}'
+      PROVIEW_BUILD_VERSION: 'v{{.VERSION}}'
     preconditions:
-      - sh: command -v fyne-cross
-        msg: 'Install fyne-cross with task tools:cross and add GOPATH/bin to PATH.'
       - sh: docker info
         msg: 'Start Docker before cross compiling.'
     cmds:
-      - fyne-cross linux -arch={{.ARCH}} -app-id=com.emanuelelongo.proview -output=proview ./cmd/gui
+      - '{{if eq OS "darwin"}}bash packaging/macos_python.sh{{else}}python3{{end}} packaging/self_hosted.py --target linux --arch {{.ARCH}}'
 
   cross:windows:
     desc: Build a single Windows executable with bundled OCR using Docker
@@ -361,16 +365,18 @@ tasks:
   test:
     desc: Run all tests
     cmds:
-      - go test ./...
+      - '{{.MUPDF_GO}} test ./...'
 
   vet:
     desc: Run Go static checks
     cmds:
-      - go vet ./...
+      - '{{.MUPDF_GO}} vet ./...'
 
   check:
     desc: Run tests and static checks
-    deps: [test, vet]
+    cmds:
+      - task: test
+      - task: vet
 
   run:
     desc: Build and run the application with bundled OCR

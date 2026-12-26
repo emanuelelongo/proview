@@ -63,7 +63,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install --yes gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
+          sudo apt-get install --yes gcc g++ make libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
+      - name: Build pinned MuPDF
+        run: python3 packaging/mupdf_runtime.py --github-env
       - name: Test
         run: go test -v -count=1 -timeout 10m ./...
       - name: Vet
@@ -116,7 +118,6 @@ jobs:
           - os: ubuntu-22.04
             platform: linux
             arch: amd64
-          # Bundled ARM64 MuPDF libraries require glibc 2.38 or newer.
           - os: ubuntu-24.04-arm
             platform: linux
             arch: arm64
@@ -148,6 +149,7 @@ jobs:
       - name: Use current build tooling
         run: |
           cp .ci-tooling/packaging/build.py packaging/build.py
+          cp .ci-tooling/packaging/mupdf_runtime.py packaging/mupdf_runtime.py
           cp .ci-tooling/packaging/ocr_runtime.py packaging/ocr_runtime.py
           cp .ci-tooling/packaging/ocr_models.py packaging/ocr_models.py
           mkdir -p packaging/windows
@@ -169,7 +171,6 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          # MuPDF's bundled archives require the runner's compatible MinGW runtime.
           $compiler = 'C:/mingw64/bin/gcc.exe'
           if (!(Test-Path $compiler)) { throw 'The runner MinGW compiler is missing.' }
           'C:/mingw64/bin' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
@@ -208,6 +209,8 @@ jobs:
           metadata = re.sub(r'^Build = .*$', "Build = " + os.environ["GITHUB_RUN_NUMBER"], metadata, flags=re.MULTILINE)
           path.write_text(metadata)
           PYTHON
+      - name: Build pinned MuPDF
+        run: python3 packaging/mupdf_runtime.py --github-env
       - name: Test PDF engine in release order
         run: go test -v -count=1 -timeout 5m ./internal/pdfengine
       - name: Test PDF redaction security
@@ -298,6 +301,7 @@ jobs:
       - name: Use current build tooling
         run: |
           cp .ci-tooling/packaging/build.py packaging/build.py
+          cp .ci-tooling/packaging/mupdf_runtime.py packaging/mupdf_runtime.py
           cp .ci-tooling/packaging/ocr_runtime.py packaging/ocr_runtime.py
           cp .ci-tooling/packaging/ocr_models.py packaging/ocr_models.py
           cp .ci-tooling/Taskfile.yaml Taskfile.yaml

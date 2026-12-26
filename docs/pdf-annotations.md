@@ -107,7 +107,7 @@ after reopening is an accepted limitation; no private Apple metadata support is 
 Generate synthetic PDFs for review (ignored build artifacts):
 
 ```sh
-PROVIEW_ANNOTATION_PROBE_DIR="$PWD/build/annotation-probe" go test ./pkg/document -run TestStandardAnnotationInteroperabilityFixture -count=1
+PROVIEW_ANNOTATION_PROBE_DIR="$PWD/build/annotation-probe" python3 packaging/mupdf_runtime.py test ./pkg/document -run TestStandardAnnotationInteroperabilityFixture -count=1
 ```
 
 If that directory also contains `pdfkit-0.pdf`, `pdfkit-90.pdf`, etc. produced by
