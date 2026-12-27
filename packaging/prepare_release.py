@@ -37,7 +37,7 @@ def release_notes(release_tag, metadata):
         f"| Linux · x64 | [AppImage]({download}/Proview-{release_tag}-linux-amd64.AppImage) |\n"
         f"| Linux · ARM64 | [AppImage]({download}/Proview-{release_tag}-linux-arm64.AppImage) |\n\n"
         "## Getting started\n\n"
-        "- **macOS:** unzip and open Proview.app. The app is signed ad hoc and is not notarized; macOS may ask you to allow it in Privacy & Security.\n"
+        "- **macOS:** unzip the package, move `Proview.app` to Applications, and open it. Both macOS builds are signed with Developer ID and notarized by Apple.\n"
         "- **Windows:** unzip the package and launch proview.exe.\n"
         "- **Linux:** make the AppImage executable, then launch it.\n"
         "- Google Drive and S3 signature synchronization are optional and available in all packages.\n\n"

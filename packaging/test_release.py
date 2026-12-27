@@ -21,6 +21,7 @@ class ReleaseTests(TestCase):
         })
         self.assertIn("- New feature\n- Bug fix", notes)
         self.assertNotIn("- - Bug fix", notes)
+        self.assertIn("Both macOS builds are signed with Developer ID and notarized by Apple.", notes)
         self.assertIn("https://github.com/example/proview/compare/v1.3...v1.4", notes)
         for platform, arch in TARGETS:
             extension = "AppImage" if platform == "linux" else "zip"

@@ -422,8 +422,9 @@ invalidation, viewport residency and repeatable performance checks.
 - Application ID: `com.emanuelelongo.proview`. Version and build come from
   `FyneApp.toml`. macOS uses the numeric portion of the version for
   `CFBundleShortVersionString` and retains the full beta label in
-  `CFBundleGetInfoString`. The bundle is suitable for local use; Developer ID signing
-  and notarization are not implemented. The bundle declares PDF, PNG, JPEG, GIF,
+  `CFBundleGetInfoString`. The Release workflow signs both bundles with Developer ID,
+  notarizes them, and attaches and validates the tickets before publishing.
+  The bundle declares PDF, PNG, JPEG, GIF,
   TIFF, BMP, WebP and STL file associations without changing the user's default
   applications. STL uses the system UTI
   `public.standard-tesselated-geometry-format` with Viewer role; Linux launchers

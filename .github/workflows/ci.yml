@@ -248,7 +248,7 @@ jobs:
         run: go test -tags proview_ocr_bundle ./internal/ocr -count=1
       - uses: actions/upload-artifact@v6
         with:
-          name: package-${{ matrix.target.platform }}-${{ matrix.target.arch }}
+          name: ${{ matrix.target.platform == 'macos' && 'unsigned' || 'package' }}-${{ matrix.target.platform }}-${{ matrix.target.arch }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14
@@ -336,13 +336,13 @@ jobs:
         run: python3 .ci-tooling/packaging/self_hosted.py --target '${{ matrix.target.platform }}' --arch '${{ matrix.target.arch }}' --tooling .ci-tooling
       - uses: actions/upload-artifact@v6
         with:
-          name: package-${{ matrix.target.platform }}-${{ matrix.target.arch }}
+          name: ${{ matrix.target.platform == 'macos' && 'unsigned' || 'package' }}-${{ matrix.target.platform }}-${{ matrix.target.arch }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14
 
-  release:
-    timeout-minutes: 15
+  notarize-macos:
+    timeout-minutes: 45
     # One build path is intentionally skipped; require success from the selected path.
     if: >-
       ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' &&
@@ -350,6 +350,34 @@ jobs:
           ((inputs.runner == 'self-hosted' && needs.cross-build.result == 'success' && needs.native-build.result == 'skipped') ||
            (inputs.runner != 'self-hosted' && needs.native-build.result == 'success' && needs.cross-build.result == 'skipped')) }}
     needs: [quality, version, native-build, cross-build]
+    runs-on: ${{ inputs.runner == 'self-hosted' && 'macos-self-hosted' || 'macos-15' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: unsigned-macos-*
+          path: unsigned-macos
+          merge-multiple: true
+      - name: Sign and notarize both macOS packages
+        env:
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ACCOUNT: ${{ secrets.APPLE_ACCOUNT }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_NOTARY_PASSWORD: ${{ secrets.APPLE_NOTARY_PASSWORD }}
+        run: bash packaging/notarize_macos.sh unsigned-macos notarized-macos
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-macos-notarized
+          path: notarized-macos/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    timeout-minutes: 15
+    if: ${{ !cancelled() && needs.notarize-macos.result == 'success' }}
+    needs: [version, notarize-macos]
     runs-on: ${{ inputs.runner == 'self-hosted' && 'macos-self-hosted' || 'ubuntu-22.04' }}
     permissions:
       contents: write

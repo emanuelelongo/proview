@@ -219,7 +219,7 @@ These are directions to explore, rather than a release schedule:
 - **More image formats:** HEIC/HEIF and AVIF.
 - **Certificate-based PDF signatures:** [detection, verification and signing plan](docs/pdf-digital-signatures.md), separate from visible handwritten signatures.
 - **Better recognition and signature acquisition:** more OCR languages, mixed text/image PDF pages, and better handling of photographed signatures, shadows and paper backgrounds.
-- **Easier distribution:** macOS Developer ID signing and notarization, and broader testing across desktop environments.
+- **Broader desktop testing:** cover more environments across the supported platforms.
 
 The aim is to keep useful everyday tools close at hand while preserving a simple interface.
 

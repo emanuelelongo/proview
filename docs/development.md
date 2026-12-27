@@ -169,6 +169,20 @@ with no provider-specific filename markers.
 
 Manual runs always publish a prerelease, without changing GitHub's latest release.
 
+Before publishing, the workflow signs both macOS bundles with Developer ID
+Application and Hardened Runtime, submits them to Apple, attaches their tickets,
+and verifies them with Gatekeeper. Configure these repository Actions secrets
+once for both GitHub-hosted and self-hosted releases.
+
+- `MACOS_CERTIFICATE_P12` contains the base64-encoded Developer ID Application
+  PKCS#12 export, including its private key.
+- `MACOS_CERTIFICATE_PASSWORD` unlocks the export.
+- `APPLE_ACCOUNT`, `APPLE_TEAM_ID`, and `APPLE_NOTARY_PASSWORD` identify the
+  Apple developer account and its app-specific password for notarization.
+
+The signing job uses a temporary keychain. Failed signing or notarization blocks
+publication, and checksums are generated from the ZIPs containing the stapled apps.
+
 Release notes use a fixed template with a **What's new** section, platform
 download links, installation tips, checksums and collapsible build details.
 After publication, edit **What's new** on GitHub to replace the placeholder
@@ -193,7 +207,7 @@ Avoid rerunning workflow revisions with different numbering rules.
 
 Download packages from the repository's **Releases** page:
 
-- macOS ARM64 and AMD64: ZIP containing `Proview.app`, signed ad hoc, not notarized.
+- macOS ARM64 and AMD64: ZIP containing a Developer ID-signed, notarized `Proview.app`.
 - Windows AMD64: ZIP containing the GUI executable.
 - Linux AMD64 and ARM64: AppImage; run `chmod +x <file>.AppImage` before launching.
 - Linux ARM64 packages target Ubuntu 24.04 or compatible systems with glibc 2.39
@@ -284,7 +298,7 @@ Install the Xcode Command Line Tools, CMake, Make, Python 3 and GitHub CLI (`gh`
 Desktop running. Docker must support both `linux/arm64` and `linux/amd64`
 containers. Python must be available as `python3` in the runner's PATH. The
 workflow installs Go and Task. macOS ARM64/AMD64 apps
-are built and signed ad hoc on the Mac. Linux AMD64 AppImages use Ubuntu 22.04;
+are built, signed with Developer ID, and notarized on the Mac. Linux AMD64 AppImages use Ubuntu 22.04;
 ARM64 AppImages use Ubuntu 24.04 as their build baseline. Windows
 AMD64 uses the existing Fyne cross image and its Windows GNU toolchain.
 All targets use the same build helper for Google Sync credentials and About

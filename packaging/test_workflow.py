@@ -64,12 +64,13 @@ class WorkflowTests(TestCase):
                 self.assertEqual(evaluate(job_field("native-build", "if"), values), native)
                 self.assertEqual(evaluate(job_field("cross-build", "if"), values), cross)
                 for job, hosted in (("version", "ubuntu-22.04"), ("quality", "ubuntu-latest"),
+                                    ("notarize-macos", "macos-15"),
                                     ("release", "ubuntu-22.04")):
                     expected = "macos-self-hosted" if runner == "self-hosted" else hosted
                     self.assertEqual(evaluate(job_field(job, "runs-on"), values), expected)
 
-    def test_publication_requires_success_from_selected_path_and_shared_checks(self):
-        expression = job_field("release", "if")
+    def test_notarization_requires_success_from_selected_path_and_shared_checks(self):
+        expression = job_field("notarize-macos", "if")
         statuses = ("success", "failure", "cancelled", "skipped")
         for runner, results in product(("github-hosted", "self-hosted"), product(statuses, repeat=4)):
             version, quality, native, cross = results
@@ -85,6 +86,14 @@ class WorkflowTests(TestCase):
                 self.assertEqual(evaluate(expression, values), expected)
                 self.assertFalse(evaluate(expression, dict(values, **{"cancelled()": True})))
                 self.assertFalse(evaluate(expression, dict(values, **{"github.event_name": "pull_request"})))
+
+    def test_publication_requires_successful_notarization(self):
+        expression = job_field("release", "if")
+        self.assertIn("notarize-macos", job_field("release", "needs"))
+        for result, cancelled in product(("success", "failure", "cancelled", "skipped"), (False, True)):
+            with self.subTest(result=result, cancelled=cancelled):
+                values = {"needs.notarize-macos.result": result, "cancelled()": cancelled}
+                self.assertEqual(evaluate(expression, values), result == "success" and not cancelled)
 
 
     def test_release_and_pull_request_triggers_are_separate(self):
